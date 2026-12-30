@@ -72,6 +72,16 @@ exclude = [
   # root is not a browsable page and answers 404.
   "^https?://api\\.mistral\\.ai/",
 
+  # Plain words in upstream PR titles that the generated changelogs publish as text
+  # (for example, the kagent changelog). Lychee auto-links any word that looks like a
+  # domain and adds http://, so "STYLE.md" becomes http://style.md/ (.md is a country
+  # domain) and "user.id" becomes http://user.id/. None of these are links on the page.
+  # Only the http:// form, with no path, is excluded, so a real https link is still checked.
+  "^http://[A-Za-z0-9_-]+\\.md/?$",                         # Markdown file names: STYLE.md, SECURITY.md, AGENTS.md
+  "^http://user\\.id/?$",                                    # OTel attribute name
+  "^http://api\\.ollama\\.com/?$",                           # Ollama Cloud API host
+  "^http://google\\.golang\\.org/adk(/v2)?/?$",             # Go module path in dependency bumps
+
   # Open Source Attribution: Go module URLs (pkg.go.dev), not HTTP docs
   "https?://istio\\.io/(api|client-go|istio)",
   "https?://k8s\\.io/",
