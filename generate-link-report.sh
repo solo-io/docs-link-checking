@@ -626,6 +626,36 @@ if [ -n "$PUBLIC_DIR" ] && [ -d "$PUBLIC_DIR" ] && [ -f "$INCLUDE_SCRIPT" ]; the
   fi
 fi
 
+# --- Retired hosts ---
+# check-retired-hosts.sh flags hosts and paths from retired-hosts.txt, which
+# Lychee cannot (see that script). Scans all versions. Each page + match is one
+# error. If the scan itself fails (exit 2, such as a broken list), report that
+# as an error instead of treating it as zero findings.
+RETIRED_SECTION=""
+RETIRED_SCRIPT="$SCRIPT_DIR/check-retired-hosts.sh"
+if [ -n "$PUBLIC_DIR" ] && [ -d "$PUBLIC_DIR" ] && [ -f "$RETIRED_SCRIPT" ]; then
+  _RET_ERR=$(mktemp)
+  RETIRED_STATUS=0
+  RETIRED_FINDINGS=$(bash "$RETIRED_SCRIPT" "$PUBLIC_DIR" 2>"$_RET_ERR") || RETIRED_STATUS=$?
+  if [ "$RETIRED_STATUS" -gt 1 ]; then
+    UNIQUE_ERRORS=$((UNIQUE_ERRORS + 1))
+    RETIRED_SECTION=$(printf '## Retired hosts: scan failed\n\ncheck-retired-hosts.sh exited %s, so no page was checked for retired hosts:\n\n```\n%s\n```\n' "$RETIRED_STATUS" "$(tail -5 "$_RET_ERR")")
+  elif [ -n "$RETIRED_FINDINGS" ]; then
+    RETIRED_COUNT=$(printf '%s\n' "$RETIRED_FINDINGS" | grep -c . || true)
+    UNIQUE_ERRORS=$((UNIQUE_ERRORS + RETIRED_COUNT))
+    _RET_TMP=$(mktemp)
+    printf '## Retired hosts (%s)\n\n' "$RETIRED_COUNT" > "$_RET_TMP"
+    printf 'These pages use hosts or paths that were shut down (list: retired-hosts.txt). Replace each one in the page source.\n\n' >> "$_RET_TMP"
+    while IFS=$'\t' read -r rel match hint; do
+      [ -z "$rel" ] && continue
+      printf -- '- `%s`: `%s` → use %s\n' "$rel" "$match" "$hint" >> "$_RET_TMP"
+    done <<< "$RETIRED_FINDINGS"
+    RETIRED_SECTION=$(cat "$_RET_TMP")
+    rm -f "$_RET_TMP"
+  fi
+  rm -f "$_RET_ERR"
+fi
+
 # Summary uses unique error count and displayed redirect count so both match the lists below
 SUMMARY="## Link checking summary for $PRODUCT_NAME
 
@@ -639,6 +669,7 @@ SUMMARY="## Link checking summary for $PRODUCT_NAME
 REPORT="${SUMMARY}
 ${FAIL_SECTION}
 ${INCLUDE_SECTION}
+${RETIRED_SECTION}
 ${WARN_SECTION}
 ${REDIRECT_SECTION}"
 

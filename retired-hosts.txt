@@ -1,0 +1,13 @@
+# Hosts and paths that were shut down. check-retired-hosts.sh fails on any
+# match in the built HTML, code blocks included.
+#
+# One entry per line: a Perl regex (case-insensitive, no spaces; use \s), then
+# whitespace, then what to use instead. List only what was retired, such as one
+# path on a host that still serves other paths.
+
+# Istio, retired 2026-12-16: https://istio.io/latest/blog/2026/retirement-of-gcp/
+istio-release\.storage\.googleapis\.com    https://blob.istio.io/istio-release/charts
+storage\.googleapis\.com/istio-release\b   https://blob.istio.io/istio-release
+gcr\.io/istio-release\b                    docker.io/istio with a release tag
+gcr\.io/istio-testing\b                    docker.io/istio with a release tag (preferred), or registry.istio.io/testing
+registry\.istio\.io/release\b              docker.io/istio with a release tag
